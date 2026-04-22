@@ -2,479 +2,772 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>化学式练习器</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>化学式练习器 | 化合价助手</title>
     <style>
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
         }
+
         body {
-            font-family: "Microsoft YaHei", sans-serif;
-            max-width: 1200px;
-            margin: 30px auto;
-            padding: 0 20px;
-            text-align: center;
-            background-color: #f5f5f5;
+            font-family: "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f2f8;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 20px;
+            overflow-x: hidden;
         }
-        .container {
-            background: white;
-            padding: 20px;
-            border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+
+        /* 主卡片容器 - 完全居中 */
+        .main-card {
+            max-width: 1280px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 48px;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.1);
+            padding: 32px 28px 44px;
+            transition: all 0.2s;
+            margin: 0 auto;
         }
+
+        /* 标题区 - 干净居中 */
         h1 {
-            color: #333;
-            margin-bottom: 20px;
-            font-size: 1.8em;
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 650;
+            background: linear-gradient(135deg, #1f4e6e, #2c7da0);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 28px;
+            letter-spacing: -0.3px;
         }
+
+        /* 按钮组 (三兄弟) 居中布局 */
         .btn-group {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 14px;
             justify-content: center;
-            margin-bottom: 20px;
+            margin-bottom: 32px;
         }
+
         button {
-            padding: 10px 16px;
-            font-size: 1em;
+            padding: 12px 20px;
+            font-size: 1rem;
             border: none;
-            border-radius: 8px;
+            border-radius: 60px;
             cursor: pointer;
-            transition: all 0.3s ease;
+            transition: all 0.25s ease;
             font-weight: 500;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
         }
+
         .btn-formula {
-            background-color: #3498db;
+            background: #2c7da0;
             color: white;
         }
+
         .btn-name {
-            background-color: #2ecc71;
+            background: #2e9c6b;
             color: white;
         }
+
         .btn-answer {
-            background-color: #e67e22;
+            background: #e67e22;
             color: white;
             pointer-events: none;
-            opacity: 0.6;
+            opacity: 0.55;
         }
+
         .btn-answer.active {
             pointer-events: auto;
             opacity: 1;
         }
+
         button:hover {
             transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            box-shadow: 0 12px 20px -8px rgba(0, 0, 0, 0.2);
         }
 
-        /* 初始提示框样式 */
+        /* 初始提示框 */
         .init-prompt {
-            border: 2px dashed #e0e0e0;
-            border-radius: 10px;
-            padding: 30px 20px;
-            background-color: #fafafa;
-            font-size: 1.5em;
-            color: #666;
-            font-weight: bold;
-            min-height: 120px;
+            border: 2px solid #e2edf7;
+            border-radius: 40px;
+            padding: 48px 20px;
+            background: #fafdff;
+            font-size: 1.3rem;
+            color: #6f8eac;
+            font-weight: 500;
+            text-align: center;
+            min-height: 180px;
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
-        /* 三列练习容器（默认隐藏） */
+        /* 三列练习网格 */
         .questions-container {
             display: none;
             grid-template-columns: 1fr;
-            gap: 15px;
+            gap: 24px;
         }
-        /* 练习激活后显示三列 */
+
         .questions-container.active {
             display: grid;
         }
 
+        /* 题目卡片 - 答案直接显示在题目正下方 (垂直排列) */
         .question-card {
-            background-color: #fafafa;
-            border: 2px dashed #e0e0e0;
-            border-radius: 10px;
-            padding: 15px 10px;
-            min-height: 140px;
+            background: #ffffff;
+            border-radius: 32px;
+            padding: 24px 16px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.03), 0 0 0 1px #eef2f8;
+            transition: all 0.2s;
+            text-align: center;
             display: flex;
             flex-direction: column;
-            justify-content: center;
-        }
-        .display-area {
-            font-size: 1.8em;
-            font-weight: bold;
-            color: #2c3e50;
-            min-height: 50px;
-            display: flex;
             align-items: center;
             justify-content: center;
-            margin-bottom: 10px;
-            word-break: break-all;
-            line-height: 1.1;
         }
-        /* 下标样式：用 relative + bottom 代替 vertical-align，位置非常稳定 */
+
+        .display-area {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #1e3b4a;
+            margin-bottom: 16px;
+            word-break: break-word;
+            line-height: 1.3;
+            text-align: center;
+        }
+
+        /* 下标样式 (稳固) */
         .sub {
-            font-size: 0.58em;      /* 保持较小 */
+            font-size: 0.58em;
             position: relative;
-            bottom: -0.30em;        /* 往下沉 0.3 个字符高度，视觉上最接近右下角 */
-            left: 0.02em;           /* 轻微右移，避免贴太近 */
+            bottom: -0.30em;
+            left: 0.02em;
             line-height: 0.8;
             margin-right: 0.08em;
         }
+
         .answer-area {
-            font-size: 1em;
-            color: #e74c3c;
-            font-weight: bold;
-            min-height: 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            background: #f0f7fc;
+            padding: 10px 18px;
+            border-radius: 60px;
+            display: inline-block;
+            color: #c0392b;
+            width: auto;
+            min-width: 160px;
+            text-align: center;
+            margin-top: 6px;
         }
 
-        /* 桌面端响应式适配 */
+        /* 桌面端 三列+大间距 */
         @media (min-width: 901px) {
             .btn-group {
                 flex-direction: row;
-                gap: 15px;
+                gap: 24px;
+                justify-content: center;
             }
             .questions-container {
                 grid-template-columns: repeat(3, 1fr);
-                gap: 20px;
-            }
-            .question-card {
-                min-height: 180px;
-                padding: 25px 15px;
+                gap: 28px;
             }
             .display-area {
-                font-size: 2.2em;
-                min-height: 70px;
-                margin-bottom: 15px;
+                font-size: 2.2rem;
+                margin-bottom: 20px;
             }
             .answer-area {
-                font-size: 1.2em;
-                min-height: 30px;
+                font-size: 1.05rem;
+                padding: 10px 20px;
             }
+            .main-card {
+                padding: 38px 36px 50px;
+            }
+        }
+
+        /* 移动端调整 */
+        @media (max-width: 600px) {
+            .main-card {
+                padding: 20px 16px 32px;
+            }
+            h1 {
+                font-size: 1.6rem;
+            }
+            .display-area {
+                font-size: 1.5rem;
+            }
+        }
+
+        /* ========= 左侧独立 📚 按钮 (左侧边栏触发器) ========= */
+        .book-float-btn {
+            position: fixed;
+            left: 24px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 56px;
+            height: 56px;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0,0,0,0.02);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            z-index: 990;
+            border: none;
+            backdrop-filter: blur(2px);
+            color: #2c7da0;
+        }
+
+        .book-float-btn:hover {
+            transform: translateY(-50%) scale(1.04);
+            background: #ffffff;
+            box-shadow: 0 18px 28px -8px rgba(0, 0, 0, 0.2);
+            color: #1a5a7a;
+        }
+
+        .book-float-btn:active {
+            transform: translateY(-50%) scale(0.96);
+        }
+
+        /* 响应式: 小屏幕左侧按钮稍微缩小/调整位置避免遮挡内容 */
+        @media (max-width: 700px) {
+            .book-float-btn {
+                left: 16px;
+                width: 48px;
+                height: 48px;
+                font-size: 1.7rem;
+                top: auto;
+                bottom: 24px;
+                transform: translateY(0);
+                box-shadow: 0 6px 14px rgba(0,0,0,0.15);
+            }
+            .book-float-btn:hover {
+                transform: translateY(0) scale(1.04);
+            }
+        }
+
+        /* ========= 左侧滑出侧边栏 (原右侧改为左侧) ========= */
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(28, 40, 51, 0.4);
+            backdrop-filter: blur(3px);
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+        }
+
+        .sidebar-overlay.active {
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.25s ease, visibility 0s linear 0s;
+        }
+
+        /* 侧边栏从左侧滑出 */
+        .knowledge-sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 320px;
+            max-width: 86vw;
+            height: 100%;
+            background-color: #ffffff;
+            box-shadow: 8px 0 28px rgba(0, 0, 0, 0.12);
+            z-index: 1001;
+            transform: translateX(-100%);
+            transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            overflow-x: hidden;
+            border-right: 1px solid #edf2f7;
+        }
+
+        .knowledge-sidebar.open {
+            transform: translateX(0);
+        }
+
+        /* 侧边栏内部样式 (干净清爽) */
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 20px 14px 24px;
+            border-bottom: 1px solid #eef2f8;
+            background: #fff;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .sidebar-header h3 {
+            font-size: 1.45rem;
+            font-weight: 600;
+            color: #1e4663;
+            margin: 0;
+        }
+
+        .close-sidebar {
+            background: #f0f3f8;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            width: 34px;
+            height: 34px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #5f7f9c;
+            transition: all 0.2s;
+            line-height: 1;
+        }
+
+        .close-sidebar:hover {
+            background: #e2e8f0;
+            color: #2c3e50;
+            transform: rotate(90deg);
+        }
+
+        .sidebar-content {
+            flex: 1;
+            padding: 8px 20px 32px 24px;
+        }
+
+        .section-title {
+            font-size: 1.22rem;
+            font-weight: 600;
+            color: #2c6e9e;
+            margin: 24px 0 14px 0;
+            padding-left: 8px;
+            border-left: 4px solid #2c7da0;
+        }
+
+        .section-title:first-of-type {
+            margin-top: 12px;
+        }
+
+        .ion-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fbfdff;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+        }
+
+        .ion-table th,
+        .ion-table td {
+            padding: 12px 8px;
+            text-align: left;
+            border-bottom: 1px solid #eef2f8;
+            font-size: 0.95rem;
+        }
+
+        .ion-table th {
+            background-color: #f1f6fc;
+            font-weight: 600;
+            color: #1e4a6e;
+        }
+
+        .ion-table td:first-child,
+        .ion-table th:first-child {
+            padding-left: 16px;
+        }
+
+        .ion-symbol {
+            font-family: 'Courier New', 'SF Mono', monospace;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        sup, .charge-sup {
+            font-size: 0.7rem;
+            vertical-align: super;
+        }
+
+        .valence-card {
+            background: #f9fbfe;
+            border-radius: 24px;
+            padding: 18px 18px;
+            margin: 12px 0 8px;
+            border: 1px solid #eef2f8;
+        }
+
+        .rhyme-line {
+            font-size: 0.98rem;
+            line-height: 1.7;
+            color: #1e3a5f;
+            padding: 5px 0;
+            font-weight: 500;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: baseline;
+        }
+
+        .rhyme-line .small-note {
+            font-size: 0.8rem;
+            color: #5c7f9c;
+            font-weight: normal;
+        }
+
+        hr {
+            margin: 16px 0;
+            border: none;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        /* 隐藏滚动条但保留功能 */
+        ::-webkit-scrollbar {
+            width: 5px;
+            background: #eef2f8;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #bfd1e0;
+            border-radius: 10px;
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>化学式练习器</h1>
-        <div class="btn-group">
-            <button class="btn-formula" onclick="showFormula()">随机生成3个化学式</button>
-            <button class="btn-name" onclick="showName()">随机生成3个中文名称</button>
-            <button class="btn-answer" onclick="showAnswer()">显示答案</button>
-        </div>
-        
-        <!-- 初始提示框 -->
-        <div class="init-prompt" id="initPrompt">
-            点击上方按钮开始练习
-        </div>
 
-        <!-- 三列练习容器（默认隐藏） -->
-        <div class="questions-container" id="questionsContainer">
-            <div class="question-card">
-                <div class="display-area" id="display1"></div>
-                <div class="answer-area" id="answer1"></div>
-            </div>
-            <div class="question-card">
-                <div class="display-area" id="display2"></div>
-                <div class="answer-area" id="answer2"></div>
-            </div>
-            <div class="question-card">
-                <div class="display-area" id="display3"></div>
-                <div class="answer-area" id="answer3"></div>
-            </div>
-        </div>
+<!-- 主卡片 完全居中 -->
+<div class="main-card">
+    <h1>🧪 化学式练习器</h1>
+
+    <div class="btn-group">
+        <button class="btn-formula" id="btnFormula">📄 随机生成3个化学式</button>
+        <button class="btn-name" id="btnName">📖 随机生成3个中文名称</button>
+        <button class="btn-answer" id="btnAnswer">🔍 显示答案</button>
     </div>
 
-    <script>
-        // 阳离子数据：新增 +1价亚铜、保留 +2价铜
-        const cations = [
-            { symbol: 'K', name: '钾', charge: 1, isPolyatomic: false, symbolHTML: 'K' },
-            { symbol: 'Na', name: '钠', charge: 1, isPolyatomic: false, symbolHTML: 'Na' },
-            { symbol: 'NH4', name: '铵', charge: 1, isPolyatomic: true, symbolHTML: 'NH<span class="sub">4</span>' },
-            { symbol: 'Ba', name: '钡', charge: 2, isPolyatomic: false, symbolHTML: 'Ba' },
-            { symbol: 'Ca', name: '钙', charge: 2, isPolyatomic: false, symbolHTML: 'Ca' },
-            { symbol: 'Mg', name: '镁', charge: 2, isPolyatomic: false, symbolHTML: 'Mg' },
-            { symbol: 'Al', name: '铝', charge: 3, isPolyatomic: false, symbolHTML: 'Al' },
-            { symbol: 'Mn', name: '锰', charge: 2, isPolyatomic: false, symbolHTML: 'Mn' },
-            { symbol: 'Zn', name: '锌', charge: 2, isPolyatomic: false, symbolHTML: 'Zn' },
-            { symbol: 'Fe', name: '亚铁', charge: 2, isPolyatomic: false, symbolHTML: 'Fe' },
-            { symbol: 'Fe', name: '铁', charge: 3, isPolyatomic: false, symbolHTML: 'Fe' },
-            { symbol: 'Cu', name: '亚铜', charge: 1, isPolyatomic: false, symbolHTML: 'Cu' }, // +1价亚铜
-            { symbol: 'Cu', name: '铜', charge: 2, isPolyatomic: false, symbolHTML: 'Cu' },   // +2价铜
-            { symbol: 'Ag', name: '银', charge: 1, isPolyatomic: false, symbolHTML: 'Ag' }
-        ];
+    <!-- 初始提示框 -->
+    <div class="init-prompt" id="initPrompt">
+        ✨ 点击上方按钮开始练习 ✨
+    </div>
 
-        // 阴离子数据：新增氧离子 O²⁻
-        const anions = [
-            { symbol: 'OH', name: '氢氧根', charge: -1, isPolyatomic: true, symbolHTML: 'OH' },
-            { symbol: 'NO3', name: '硝酸根', charge: -1, isPolyatomic: true, symbolHTML: 'NO<span class="sub">3</span>' },
-            { symbol: 'Cl', name: '氯', charge: -1, isPolyatomic: false, symbolHTML: 'Cl' },
-            { symbol: 'SO4', name: '硫酸根', charge: -2, isPolyatomic: true, symbolHTML: 'SO<span class="sub">4</span>' },
-            { symbol: 'CO3', name: '碳酸根', charge: -2, isPolyatomic: true, symbolHTML: 'CO<span class="sub">3</span>' },
-            { symbol: 'O', name: '氧', charge: -2, isPolyatomic: false, symbolHTML: 'O' } // 新增氧离子 O²⁻
-        ];
+    <!-- 三列练习容器（答案就在题目正下方） -->
+    <div class="questions-container" id="questionsContainer">
+        <div class="question-card">
+            <div class="display-area" id="display1"></div>
+            <div class="answer-area" id="answer1"></div>
+        </div>
+        <div class="question-card">
+            <div class="display-area" id="display2"></div>
+            <div class="answer-area" id="answer2"></div>
+        </div>
+        <div class="question-card">
+            <div class="display-area" id="display3"></div>
+            <div class="answer-area" id="answer3"></div>
+        </div>
+    </div>
+</div>
 
-        // 新增固定物质库（省略下标1）
-        const fixedCompounds = [
-            {
-                formula: 'H<span class="sub">2</span>O<span class="sub">2</span>',
-                chineseName: '过氧化氢'
-            },
-            {
-                formula: 'P<span class="sub">2</span>O<span class="sub">5</span>',
-                chineseName: '五氧化二磷'
-            },
-            {
-                formula: 'KMnO<span class="sub">4</span>',
-                chineseName: '高锰酸钾'
-            },
-            {
-                formula: 'K<span class="sub">2</span>MnO<span class="sub">4</span>',
-                chineseName: '锰酸钾'
-            },
-            {
-                formula: 'SO<span class="sub">3</span>',
-                chineseName: '三氧化硫'
-            },
-            {
-                formula: 'MnO<span class="sub">2</span>',
-                chineseName: '二氧化锰'
-            }
-        ];
+<!-- 左侧独立 📚 按钮 (左侧边栏触发器) -->
+<button class="book-float-btn" id="knowledgeBookBtn" aria-label="打开化学资料库">📚</button>
 
-        // 核心变量
-        const COOL_DOWN_COUNT = 10;
-        let coolDownPool = [];
-        let currentQuestions = [null, null, null];
-        let currentMode = ''; // 'formula' 或 'name'
-        const initPrompt = document.getElementById('initPrompt');
-        const questionsContainer = document.getElementById('questionsContainer');
-        const answerBtn = document.querySelector('.btn-answer');
+<!-- 左侧滑出侧边栏 (原子团 + 化合价口诀) -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="knowledge-sidebar" id="knowledgeSidebar">
+    <div class="sidebar-header">
+        <h3>📘 化学小栈</h3>
+        <button class="close-sidebar" id="closeSidebarBtn" aria-label="关闭侧边栏">✕</button>
+    </div>
+    <div class="sidebar-content">
+        <!-- 原子团表格 完全依照参考图 -->
+        <div class="section-title">⚛️ 常见原子团</div>
+        <table class="ion-table">
+            <thead>
+                <tr><th>原子团</th><th>离子符号</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>氢氧根</td><td class="ion-symbol">OH<sup>-</sup></td></tr>
+                <tr><td>硝酸根</td><td class="ion-symbol">NO<sub>3</sub><sup>-</sup></td></tr>
+                <tr><td>硫酸根</td><td class="ion-symbol">SO<sub>4</sub><sup>2-</sup></td></tr>
+                <tr><td>碳酸根</td><td class="ion-symbol">CO<sub>3</sub><sup>2-</sup></td></tr>
+                <tr><td>铵根</td><td class="ion-symbol">NH<sub>4</sub><sup>+</sup></td></tr>
+            </tbody>
+        </table>
 
-        // 最大公约数计算
-        function gcd(a, b) {
-            return b === 0 ? a : gcd(b, a % b);
+        <div class="section-title" style="margin-top: 28px;">🧪 化合价口诀</div>
+        <div class="valence-card">
+            <div class="rhyme-line">🥇 钾钠银氢 <strong>正一价</strong> <span class="small-note">K Na Ag H</span></div>
+            <div class="rhyme-line">🥈 钙镁钡锌 <strong>正二价</strong> <span class="small-note">Ca Mg Ba Zn</span></div>
+            <div class="rhyme-line">❄️ 氟氯溴碘 <strong>负一价</strong> <span class="small-note">F Cl Br I</span></div>
+            <div class="rhyme-line">🍃 通常氧为 <strong>负二价</strong> <span class="small-note">O (绝大多数)</span></div>
+            <div class="rhyme-line">🔺 三铝四硅 <strong>五价磷</strong> <span class="small-note">Al (+3) , Si (+4) , P (+5)</span></div>
+            <div class="rhyme-line">🔸 <strong>一二铜</strong> 、 <strong>二三铁</strong> <span class="small-note">Cu (+1,+2) , Fe (+2,+3)</span></div>
+            <hr>
+            <div class="rhyme-line" style="font-size:0.85rem; color:#3a6b92;">💡 亚铜(+1) 铜(+2) &nbsp;|&nbsp; 亚铁(+2) 铁(+3)</div>
+        </div>
+        <div style="height: 12px;"></div>
+    </div>
+</div>
+
+<script>
+    // ---------- 化学数据 (完全保留原有丰富题库，支持特殊氧化物) ----------
+    const cations = [
+        { symbol: 'K', name: '钾', charge: 1, isPolyatomic: false, symbolHTML: 'K' },
+        { symbol: 'Na', name: '钠', charge: 1, isPolyatomic: false, symbolHTML: 'Na' },
+        { symbol: 'NH4', name: '铵', charge: 1, isPolyatomic: true, symbolHTML: 'NH<span class="sub">4</span>' },
+        { symbol: 'Ba', name: '钡', charge: 2, isPolyatomic: false, symbolHTML: 'Ba' },
+        { symbol: 'Ca', name: '钙', charge: 2, isPolyatomic: false, symbolHTML: 'Ca' },
+        { symbol: 'Mg', name: '镁', charge: 2, isPolyatomic: false, symbolHTML: 'Mg' },
+        { symbol: 'Al', name: '铝', charge: 3, isPolyatomic: false, symbolHTML: 'Al' },
+        { symbol: 'Mn', name: '锰', charge: 2, isPolyatomic: false, symbolHTML: 'Mn' },
+        { symbol: 'Zn', name: '锌', charge: 2, isPolyatomic: false, symbolHTML: 'Zn' },
+        { symbol: 'Fe', name: '亚铁', charge: 2, isPolyatomic: false, symbolHTML: 'Fe' },
+        { symbol: 'Fe', name: '铁', charge: 3, isPolyatomic: false, symbolHTML: 'Fe' },
+        { symbol: 'Cu', name: '亚铜', charge: 1, isPolyatomic: false, symbolHTML: 'Cu' },
+        { symbol: 'Cu', name: '铜', charge: 2, isPolyatomic: false, symbolHTML: 'Cu' },
+        { symbol: 'Ag', name: '银', charge: 1, isPolyatomic: false, symbolHTML: 'Ag' }
+    ];
+
+    const anions = [
+        { symbol: 'OH', name: '氢氧根', charge: -1, isPolyatomic: true, symbolHTML: 'OH' },
+        { symbol: 'NO3', name: '硝酸根', charge: -1, isPolyatomic: true, symbolHTML: 'NO<span class="sub">3</span>' },
+        { symbol: 'Cl', name: '氯', charge: -1, isPolyatomic: false, symbolHTML: 'Cl' },
+        { symbol: 'SO4', name: '硫酸根', charge: -2, isPolyatomic: true, symbolHTML: 'SO<span class="sub">4</span>' },
+        { symbol: 'CO3', name: '碳酸根', charge: -2, isPolyatomic: true, symbolHTML: 'CO<span class="sub">3</span>' },
+        { symbol: 'O', name: '氧', charge: -2, isPolyatomic: false, symbolHTML: 'O' }
+    ];
+
+    const fixedCompounds = [
+        { formula: 'H<span class="sub">2</span>O<span class="sub">2</span>', chineseName: '过氧化氢' },
+        { formula: 'P<span class="sub">2</span>O<span class="sub">5</span>', chineseName: '五氧化二磷' },
+        { formula: 'KMnO<span class="sub">4</span>', chineseName: '高锰酸钾' },
+        { formula: 'K<span class="sub">2</span>MnO<span class="sub">4</span>', chineseName: '锰酸钾' },
+        { formula: 'SO<span class="sub">3</span>', chineseName: '三氧化硫' },
+        { formula: 'MnO<span class="sub">2</span>', chineseName: '二氧化锰' }
+    ];
+
+    const COOL_DOWN_COUNT = 10;
+    let coolDownPool = [];
+    let currentQuestions = [null, null, null];
+    let currentMode = ''; // 'formula' 或 'name'
+    const initPrompt = document.getElementById('initPrompt');
+    const questionsContainer = document.getElementById('questionsContainer');
+    const answerBtn = document.getElementById('btnAnswer');
+
+    function gcd(a, b) {
+        return b === 0 ? a : gcd(b, a % b);
+    }
+
+    function getFormula(cation, anion) {
+        // 四氧化三铁 和 二氧化锰 特殊处理
+        if (cation.symbol === 'Fe' && cation.charge === 3 && anion.symbol === 'O') {
+            return 'Fe<span class="sub">3</span>O<span class="sub">4</span>';
         }
-
-        // 核心修复：严格按照「符号 → 下标」或「(原子团) → 下标」的顺序生成HTML（省略下标1）
-        function getFormula(cation, anion) {
-            // 特殊处理：四氧化三铁 Fe₃O₄
-            if (cation.symbol === 'Fe' && cation.charge === 3 && anion.symbol === 'O') {
-                return 'Fe<span class="sub">3</span>O<span class="sub">4</span>';
-            }
-
-            // 特殊处理：二氧化锰 MnO₂（替换原MnO）
-            if (cation.symbol === 'Mn' && cation.charge === 2 && anion.symbol === 'O') {
-                return 'MnO<span class="sub">2</span>';
-            }
-
-            const chargeCation = Math.abs(cation.charge);
-            const chargeAnion = Math.abs(anion.charge);
-            const lcm = (chargeCation * chargeAnion) / gcd(chargeCation, chargeAnion);
-            const subCation = lcm / chargeCation;
-            const subAnion = lcm / chargeAnion;
-
-            let formulaHTML = '';
-
-            // 1. 处理阳离子部分（修复铵根等多原子阳离子的括号问题，省略下标1）
-            if (cation.isPolyatomic && subCation > 1) {
-                formulaHTML += '(';
-            }
-            formulaHTML += cation.symbolHTML;
-            if (cation.isPolyatomic && subCation > 1) {
-                formulaHTML += ')';
-            }
-            if (subCation > 1) { // 只在大于1时显示下标
-                formulaHTML += `<span class="sub">${subCation}</span>`;
-            }
-
-            // 2. 处理阴离子部分（省略下标1）
-            if (anion.isPolyatomic && subAnion > 1) {
-                formulaHTML += '(';
-            }
-            formulaHTML += anion.symbolHTML;
-            if (anion.isPolyatomic && subAnion > 1) {
-                formulaHTML += ')';
-            }
-            if (subAnion > 1) { // 只在大于1时显示下标
-                formulaHTML += `<span class="sub">${subAnion}</span>`;
-            }
-
-            return formulaHTML;
+        if (cation.symbol === 'Mn' && cation.charge === 2 && anion.symbol === 'O') {
+            return 'MnO<span class="sub">2</span>';
         }
+        const chargeCation = Math.abs(cation.charge);
+        const chargeAnion = Math.abs(anion.charge);
+        const lcm = (chargeCation * chargeAnion) / gcd(chargeCation, chargeAnion);
+        const subCation = lcm / chargeCation;
+        const subAnion = lcm / chargeAnion;
 
-        // 生成中文名称：适配铜、铁与氧的特殊氧化物命名
-        function getChineseName(cation, anion) {
-            // 特殊处理：四氧化三铁
-            if (cation.symbol === 'Fe' && cation.charge === 3 && anion.symbol === 'O') {
-                return '四氧化三铁';
-            }
+        let formulaHTML = '';
+        if (cation.isPolyatomic && subCation > 1) formulaHTML += '(';
+        formulaHTML += cation.symbolHTML;
+        if (cation.isPolyatomic && subCation > 1) formulaHTML += ')';
+        if (subCation > 1) formulaHTML += `<span class="sub">${subCation}</span>`;
 
-            // 特殊处理：二氧化锰（替换原MnO）
-            if (cation.symbol === 'Mn' && cation.charge === 2 && anion.symbol === 'O') {
-                return '二氧化锰';
-            }
+        if (anion.isPolyatomic && subAnion > 1) formulaHTML += '(';
+        formulaHTML += anion.symbolHTML;
+        if (anion.isPolyatomic && subAnion > 1) formulaHTML += ')';
+        if (subAnion > 1) formulaHTML += `<span class="sub">${subAnion}</span>`;
+        return formulaHTML;
+    }
 
-            // 特殊处理：铜的氧化物
-            if (anion.symbol === 'O') {
-                if (cation.symbol === 'Cu' && cation.charge === 1) {
-                    return '氧化亚铜'; // Cu₂O
-                } else if (cation.symbol === 'Cu' && cation.charge === 2) {
-                    return '氧化铜'; // CuO
+    function getChineseName(cation, anion) {
+        if (cation.symbol === 'Fe' && cation.charge === 3 && anion.symbol === 'O') return '四氧化三铁';
+        if (cation.symbol === 'Mn' && cation.charge === 2 && anion.symbol === 'O') return '二氧化锰';
+        if (anion.symbol === 'O') {
+            if (cation.symbol === 'Cu' && cation.charge === 1) return '氧化亚铜';
+            if (cation.symbol === 'Cu' && cation.charge === 2) return '氧化铜';
+            if (cation.symbol === 'Fe' && cation.charge === 2) return '氧化亚铁';
+            if (cation.symbol === 'Fe' && cation.charge === 3) return '氧化铁';
+        }
+        let name = '';
+        if (anion.symbol === 'OH') name = `氢氧化${cation.name}`;
+        else if (anion.symbol === 'Cl') name = `氯化${cation.name}`;
+        else if (anion.symbol === 'NO3') name = `硝酸${cation.name}`;
+        else if (anion.symbol === 'SO4') name = `硫酸${cation.name}`;
+        else if (anion.symbol === 'CO3') name = `碳酸${cation.name}`;
+        else if (anion.symbol === 'O') name = `氧化${cation.name}`;
+        return name;
+    }
+
+    function getCompoundId(cation, anion) {
+        return `${cation.symbol}-${cation.charge}-${anion.symbol}`;
+    }
+
+    function generateValidCompound() {
+        let compound = null;
+        let attempts = 0;
+        const MAX_ATTEMPTS = 100;
+        while (!compound && attempts < MAX_ATTEMPTS) {
+            attempts++;
+            if (Math.random() < 0.5 && fixedCompounds.length > 0) {
+                const fixedIdx = Math.floor(Math.random() * fixedCompounds.length);
+                const fixed = fixedCompounds[fixedIdx];
+                const fixedId = `fixed-${fixed.formula}`;
+                if (!coolDownPool.includes(fixedId)) {
+                    compound = {
+                        id: fixedId,
+                        formula: fixed.formula,
+                        chineseName: fixed.chineseName
+                    };
+                    coolDownPool.push(fixedId);
+                    if (coolDownPool.length > COOL_DOWN_COUNT) coolDownPool.shift();
+                    return compound;
+                }
+            } else {
+                const cation = cations[Math.floor(Math.random() * cations.length)];
+                const anion = anions[Math.floor(Math.random() * anions.length)];
+                if (anion.symbol === 'O' && cation.symbol === 'NH4') continue;
+                const compoundId = getCompoundId(cation, anion);
+                if (!coolDownPool.includes(compoundId)) {
+                    compound = {
+                        id: compoundId,
+                        cation, anion,
+                        formula: getFormula(cation, anion),
+                        chineseName: getChineseName(cation, anion)
+                    };
+                    coolDownPool.push(compoundId);
+                    if (coolDownPool.length > COOL_DOWN_COUNT) coolDownPool.shift();
                 }
             }
-
-            // 特殊处理：铁的氧化物
-            if (anion.symbol === 'O') {
-                if (cation.symbol === 'Fe' && cation.charge === 2) {
-                    return '氧化亚铁'; // FeO
-                } else if (cation.symbol === 'Fe' && cation.charge === 3) {
-                    return '氧化铁'; // Fe₂O₃
-                }
-            }
-
-            let name = '';
-            if (anion.symbol === 'OH') name = `氢氧化${cation.name}`;
-            else if (anion.symbol === 'Cl') name = `氯化${cation.name}`;
-            else if (anion.symbol === 'NO3') name = `硝酸${cation.name}`;
-            else if (anion.symbol === 'SO4') name = `硫酸${cation.name}`;
-            else if (anion.symbol === 'CO3') name = `碳酸${cation.name}`;
-            else if (anion.symbol === 'O') name = `氧化${cation.name}`; // 一般氧化物命名
-            return name;
         }
-
-        // 生成唯一标识
-        function getCompoundId(cation, anion) {
-            // 关键：铜、铁的变价需要区分电荷，否则会被冷却池误判为重复
-            return `${cation.symbol}-${cation.charge}-${anion.symbol}`;
-        }
-
-        // 生成符合冷却池规则的化合物（优先从固定库中选，再从阴阳离子组合中选）
-        function generateValidCompound() {
-            let compound = null;
-            let attempts = 0;
-            const MAX_ATTEMPTS = 100;
-
-            while (!compound && attempts < MAX_ATTEMPTS) {
-                attempts++;
-                // 50%概率从固定库中选，50%概率从阴阳离子组合中选
-                if (Math.random() < 0.5 && fixedCompounds.length > 0) {
-                    const fixedIdx = Math.floor(Math.random() * fixedCompounds.length);
-                    const fixed = fixedCompounds[fixedIdx];
-                    const fixedId = `fixed-${fixed.formula}`;
-                    if (!coolDownPool.includes(fixedId)) {
-                        compound = {
-                            id: fixedId,
-                            formula: fixed.formula,
-                            chineseName: fixed.chineseName
-                        };
-                        coolDownPool.push(fixedId);
-                        if (coolDownPool.length > COOL_DOWN_COUNT) coolDownPool.shift();
-                        return compound;
-                    }
-                } else {
-                    const cation = cations[Math.floor(Math.random() * cations.length)];
-                    const anion = anions[Math.floor(Math.random() * anions.length)];
-
-                    // 禁止氧离子与氢离子、铵根离子组合（此处已移除H+，只需排除铵根）
-                    if (anion.symbol === 'O' && cation.symbol === 'NH4') {
-                        continue;
-                    }
-
-                    const compoundId = getCompoundId(cation, anion);
-
-                    if (!coolDownPool.includes(compoundId)) {
-                        compound = {
-                            id: compoundId,
-                            cation,
-                            anion,
-                            formula: getFormula(cation, anion),
-                            chineseName: getChineseName(cation, anion)
-                        };
-                        coolDownPool.push(compoundId);
-                        if (coolDownPool.length > COOL_DOWN_COUNT) coolDownPool.shift();
-                    }
-                }
-            }
-            return compound || generateFallbackCompound();
-        }
-
-        function generateFallbackCompound() {
-            const cation = cations[0];
-            const anion = anions[0];
-            return {
-                id: getCompoundId(cation, anion),
-                cation,
-                anion,
-                formula: getFormula(cation, anion),
-                chineseName: getChineseName(cation, anion)
+        if (!compound) {
+            const fallbackCation = cations[0];
+            const fallbackAnion = anions[0];
+            compound = {
+                id: getCompoundId(fallbackCation, fallbackAnion),
+                cation: fallbackCation,
+                anion: fallbackAnion,
+                formula: getFormula(fallbackCation, fallbackAnion),
+                chineseName: getChineseName(fallbackCation, fallbackAnion)
             };
         }
+        return compound;
+    }
 
-        // 生成3道题目并切换界面
-        function generate3Compounds() {
-            // 隐藏初始提示，显示三列练习框
-            initPrompt.style.display = 'none';
-            questionsContainer.classList.add('active');
-            // 激活显示答案按钮
-            answerBtn.classList.add('active');
+    function generate3Compounds() {
+        const compounds = [];
+        for (let i = 0; i < 3; i++) {
+            compounds.push(generateValidCompound());
+        }
+        return compounds;
+    }
 
-            const compounds = [];
-            for (let i = 0; i < 3; i++) {
-                compounds.push(generateValidCompound());
+    // 显示化学式模式
+    function showFormula() {
+        currentMode = 'formula';
+        const compounds = generate3Compounds();
+        currentQuestions = compounds;
+        // 清空答案区
+        for (let i = 1; i <= 3; i++) {
+            document.getElementById(`answer${i}`).textContent = '';
+        }
+        document.getElementById('display1').innerHTML = compounds[0].formula;
+        document.getElementById('display2').innerHTML = compounds[1].formula;
+        document.getElementById('display3').innerHTML = compounds[2].formula;
+        initPrompt.style.display = 'none';
+        questionsContainer.classList.add('active');
+        answerBtn.classList.add('active');
+    }
+
+    // 显示中文名称模式
+    function showName() {
+        currentMode = 'name';
+        const compounds = generate3Compounds();
+        currentQuestions = compounds;
+        for (let i = 1; i <= 3; i++) {
+            document.getElementById(`answer${i}`).textContent = '';
+        }
+        document.getElementById('display1').textContent = compounds[0].chineseName;
+        document.getElementById('display2').textContent = compounds[1].chineseName;
+        document.getElementById('display3').textContent = compounds[2].chineseName;
+        initPrompt.style.display = 'none';
+        questionsContainer.classList.add('active');
+        answerBtn.classList.add('active');
+    }
+
+    // 显示答案 (直接显示在题目正下方)
+    function showAnswer() {
+        if (!currentQuestions[0] || !currentMode) return;
+        currentQuestions.forEach((compound, idx) => {
+            const answerDiv = document.getElementById(`answer${idx + 1}`);
+            if (currentMode === 'formula') {
+                answerDiv.textContent = `中文名称：${compound.chineseName}`;
+            } else if (currentMode === 'name') {
+                answerDiv.innerHTML = `化学式：${compound.formula}`;
             }
-            return compounds;
-        }
+        });
+    }
 
-        // 显示3个化学式
-        function showFormula() {
-            currentMode = 'formula';
-            const compounds = generate3Compounds();
-            currentQuestions = compounds;
-            // 清空答案
-            document.getElementById('answer1').textContent = '';
-            document.getElementById('answer2').textContent = '';
-            document.getElementById('answer3').textContent = '';
-            // 渲染化学式（使用innerHTML确保下标样式生效）
-            document.getElementById('display1').innerHTML = compounds[0].formula;
-            document.getElementById('display2').innerHTML = compounds[1].formula;
-            document.getElementById('display3').innerHTML = compounds[2].formula;
-        }
+    // 绑定事件
+    document.getElementById('btnFormula').addEventListener('click', showFormula);
+    document.getElementById('btnName').addEventListener('click', showName);
+    document.getElementById('btnAnswer').addEventListener('click', showAnswer);
 
-        // 显示3个中文名称
-        function showName() {
-            currentMode = 'name';
-            const compounds = generate3Compounds();
-            currentQuestions = compounds;
-            // 清空答案
-            document.getElementById('answer1').textContent = '';
-            document.getElementById('answer2').textContent = '';
-            document.getElementById('answer3').textContent = '';
-            // 渲染中文名称
-            document.getElementById('display1').textContent = compounds[0].chineseName;
-            document.getElementById('display2').textContent = compounds[1].chineseName;
-            document.getElementById('display3').textContent = compounds[2].chineseName;
-        }
+    // ========= 左侧侧边栏交互 (左侧滑出) =========
+    const bookBtn = document.getElementById('knowledgeBookBtn');
+    const sidebar = document.getElementById('knowledgeSidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    const closeSidebarBtn = document.getElementById('closeSidebarBtn');
 
-        // 显示答案
-        function showAnswer() {
-            if (!currentQuestions[0] || !currentMode) return;
+    function openSidebar() {
+        sidebar.classList.add('open');
+        overlay.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
 
-            currentQuestions.forEach((compound, index) => {
-                const answerId = `answer${index + 1}`;
-                if (currentMode === 'formula') {
-                    // 题目是化学式 → 答案是中文名称
-                    document.getElementById(answerId).textContent = `中文名称：${compound.chineseName}`;
-                } else if (currentMode === 'name') {
-                    // 题目是中文名称 → 答案是化学式
-                    document.getElementById(answerId).innerHTML = `化学式：${compound.formula}`;
-                }
-            });
+    function closeSidebar() {
+        sidebar.classList.remove('open');
+        overlay.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    function toggleSidebar() {
+        if (sidebar.classList.contains('open')) {
+            closeSidebar();
+        } else {
+            openSidebar();
         }
-    </script>
+    }
+
+    bookBtn.addEventListener('click', toggleSidebar);
+    closeSidebarBtn.addEventListener('click', closeSidebar);
+    overlay.addEventListener('click', closeSidebar);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && sidebar.classList.contains('open')) {
+            closeSidebar();
+        }
+    });
+    sidebar.addEventListener('click', (e) => e.stopPropagation());
+
+    // 初始化隐藏任何多余显示
+    initPrompt.style.display = 'flex';
+    questionsContainer.classList.remove('active');
+    answerBtn.classList.remove('active');
+</script>
 </body>
 </html>
